@@ -1,0 +1,6 @@
+gradio==6.33.0
+huggingface_hub
+onnxruntime==1.26.0
+opencv-python-headless
+numpy
+pydantic

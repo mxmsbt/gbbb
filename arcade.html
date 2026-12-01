@@ -1,0 +1,409 @@
+<style>
+  .cab {
+    --ink: #f4f1e8; --dim: #8a87a0; --you: #3df2ff; --bot: #ff3da8; --gold: #ffd400; --ok: #49ff6b; --bg: #0b0716;
+    position: fixed; inset: 0; z-index: 1000; overflow: hidden; display: flex; flex-direction: column;
+    background: radial-gradient(ellipse at center, #1c1235 0%, var(--bg) 75%); color: var(--ink);
+    font-family: "Press Start 2P", ui-monospace, monospace; font-size: clamp(10px, 1.6vmin, 22px);
+    text-transform: uppercase; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  }
+  .cab * { box-sizing: border-box; }
+  .cab::after { /* CRT scanlines + vignette, above everything except the photo */
+    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 50;
+    background: repeating-linear-gradient(to bottom, rgba(0,0,0,.28) 0 2px, transparent 2px 4px),
+                radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,.6) 100%);
+    animation: flicker 4s infinite steps(1);
+  }
+  @keyframes flicker { 0%, 96% { opacity: 1 } 97% { opacity: .85 } 98% { opacity: 1 } }
+  @keyframes blink { 50% { opacity: 0 } }
+  @keyframes pop { from { transform: scale(2.2); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+  .cab button, .cab input, .cab a { font: inherit; color: inherit; text-transform: inherit; }
+  .cab button { background: #24183f; border: 0; padding: .9em 1.2em; cursor: pointer;
+    box-shadow: 0 0 0 .25em #000, 0 0 0 .5em var(--gold), .3em .3em 0 .5em #000; }
+  .cab button:active { transform: translate(.2em, .2em); }
+  .cab a { color: var(--bot); }
+
+  .marquee { display: flex; align-items: center; justify-content: center; gap: 1em; padding: .8em;
+    color: var(--gold); text-shadow: .15em .15em 0 var(--bot); font-size: 1.5em; letter-spacing: .05em; }
+  .marquee .title { flex: 1; text-align: center; }
+  .marquee .mute { font-size: .5em; padding: .6em; }
+
+  .screen { display: none; flex: 1; min-height: 0; flex-direction: column; align-items: center;
+    justify-content: center; gap: 1.4em; padding: 1em; text-align: center; }
+  .cab[data-screen="attract"] .attract, .cab[data-screen="name"] .name, .cab[data-screen="duel"] .duel,
+  .cab[data-screen="round"] .round, .cab[data-screen="over"] .over { display: flex; }
+  .blink { animation: blink 1s infinite steps(1); }
+  .big { font-size: 2.4em; line-height: 1.3; }
+  .huge { font-size: 3.4em; color: var(--gold); text-shadow: .1em .1em 0 var(--bot); }
+  .dim { color: var(--dim); line-height: 1.8; }
+  .you { color: var(--you); } .bot { color: var(--bot); } .gold { color: var(--gold); }
+
+  /* leaderboard */
+  .board { width: min(36em, 100%); border-collapse: collapse; line-height: 1.9; }
+  .board caption { color: var(--gold); padding-bottom: .6em; }
+  .board td { padding: 0 .4em; text-align: right; white-space: nowrap; }
+  .board td:nth-child(2) { text-align: left; width: 100%; }
+  .board tr:nth-child(1) { color: var(--gold); } .board tr.me { color: var(--you); animation: blink 1s infinite steps(1); }
+
+  /* name entry */
+  .name input { width: 9em; text-align: center; font-size: 2em; padding: .3em; background: #000;
+    border: 0; box-shadow: 0 0 0 .2em var(--you); outline: none; caret-color: var(--gold); }
+  .keys { display: grid; grid-template-columns: repeat(10, 1fr); gap: .5em; width: min(46em, 100%); }
+  .keys button { padding: .9em 0; font-size: 1.1em; box-shadow: 0 0 0 .2em #000, 0 0 0 .35em var(--dim); }
+  .keys .wide { grid-column: span 5; box-shadow: 0 0 0 .2em #000, 0 0 0 .35em var(--gold); }
+  .error { color: var(--bot); min-height: 1em; }
+
+  /* duel: human left, photo in the middle, manako right */
+  .duel { display: none; flex: 1; min-height: 0; padding: 0 .8em .8em;
+    grid-template: "you stage bot" 1fr "pips pips pips" auto / minmax(9em, 1fr) minmax(0, 5fr) minmax(9em, 1fr); }
+  .cab[data-screen="duel"] .duel { display: grid; }
+  .side { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1em;
+    text-align: center; padding: .5em; min-width: 0; }
+  .side.left { grid-area: you; } .side.right { grid-area: bot; }
+  .side .who { font-size: 1.3em; overflow-wrap: anywhere; }
+  .side .det { font-size: .7em; line-height: 1.6; overflow-wrap: anywhere; }
+  .counter { font-size: 3.2em; padding: .25em .35em; background: #000; letter-spacing: .1em;
+    box-shadow: 0 0 0 .1em #000, 0 0 0 .2em currentColor; }
+  .stars { letter-spacing: .3em; color: var(--gold); }
+  .time { min-height: 2.6em; line-height: 1.6; font-size: .9em; }
+  .stage { grid-area: stage; position: relative; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; min-height: 0; min-width: 0; gap: .8em; cursor: crosshair; }
+  .banner { font-size: 1.6em; color: var(--gold); min-height: 1.2em; }
+  .banner.pop { animation: pop .18s steps(4); }
+  .target { color: var(--dim); margin-right: 1em; align-self: center; }
+  .shout { position: absolute; z-index: 70; font-size: 3.4em; color: var(--gold); pointer-events: none;
+    text-shadow: .1em .1em 0 #000, -.05em -.05em 0 var(--bot); }
+  .shout.pop { animation: pop .18s steps(4); }
+  .frame { position: relative; z-index: 60; line-height: 0; visibility: hidden; /* sits above the scanlines */
+    box-shadow: 0 0 0 .3em #000, 0 0 0 .6em var(--gold), 0 0 0 .9em #000, .6em .6em 0 .9em #000; }
+  .frame.show { visibility: visible; }
+  .photo { display: block; max-width: 100%; max-height: calc(100dvh - 15em); width: auto; height: auto;
+    image-rendering: auto; pointer-events: none; }
+  .marks { position: absolute; inset: 0; pointer-events: none; }
+  .marks div { position: absolute; }
+  .marks .truth { border: 3px solid var(--ok); }
+  .marks .pred { border: 3px dashed var(--bot); }
+  .marks .shot { width: 1.6em; height: 1.6em; margin: -.8em 0 0 -.8em; border-radius: 50%;
+    border: 3px solid var(--you); box-shadow: 0 0 0 3px #000; }
+  .pips { grid-area: pips; display: flex; justify-content: center; gap: .4em; padding-top: 1.2em; }
+  .pip-row { display: flex; gap: .4em; }
+  .pip-row span { width: 1.3em; height: 1.3em; background: #2a2340; box-shadow: 0 0 0 .15em #000; }
+  .pip-row .you { background: var(--you); } .pip-row .manako { background: var(--bot); } .pip-row .draw { background: var(--dim); }
+
+  .stats { line-height: 2.2; }
+  .share { display: flex; gap: 1.4em; flex-wrap: wrap; justify-content: center; }
+
+  @media (max-aspect-ratio: 1/1) { /* phones and portrait screens: both shooters above the photo */
+    .duel { grid-template: "you bot" auto "stage stage" 1fr "pips pips" auto / 1fr 1fr; }
+    .side { flex-direction: row; flex-wrap: wrap; gap: .6em; }
+    .counter { font-size: 2em; }
+    .photo { max-height: calc(100dvh - 22em); }
+    .keys { grid-template-columns: repeat(6, 1fr); } .keys .wide { grid-column: span 3; }
+    .marquee { font-size: 1em; }
+  }
+</style>
+
+<div class="cab" data-screen="attract">
+  <header class="marquee"><span class="title">QUICKER THAN MANAKO?</span><button class="mute" title="sound">♪ ON</button></header>
+
+  <section class="screen attract">
+    <div class="huge blink">INSERT COIN</div>
+    <div class="dim">TAP TO START · SPOT IT BEFORE THE AI DOES</div>
+    <table class="board"></table>
+  </section>
+
+  <section class="screen name">
+    <div class="big">ENTER YOUR NAME</div>
+    <input class="username" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <div class="error"></div>
+    <div class="keys"></div>
+  </section>
+
+  <section class="duel">
+    <div class="side left">
+      <div class="who you username-label">YOU</div>
+      <div class="counter you score-you">0</div>
+      <div class="stars rounds-you"></div>
+      <div class="time you time-you"></div>
+    </div>
+    <div class="stage">
+      <div class="banner"></div>
+      <div class="frame"><img class="photo" alt=""><div class="marks"></div></div>
+      <div class="shout"></div>
+    </div>
+    <div class="side right">
+      <div class="who bot">MANAKO</div>
+      <a class="det" target="_blank" rel="noopener"></a>
+      <div class="counter bot score-bot">0</div>
+      <div class="stars rounds-bot"></div>
+      <div class="time bot time-bot"></div>
+    </div>
+    <div class="pips"><span class="target"></span><span class="pip-row"></span></div>
+  </section>
+
+  <section class="screen round">
+    <div class="big round-title"></div>
+    <div class="stats round-stats"></div>
+    <div class="dim blink">TAP TO CONTINUE</div>
+  </section>
+
+  <section class="screen over">
+    <div class="huge">IF YOU CAN'T BEAT THEM,<br>JOIN THEM</div>
+    <div class="big over-title"></div>
+    <div class="stats over-stats"></div>
+    <div class="share"><button class="share-btn">SHARE</button><button class="again">NEXT PLAYER</button></div>
+    <div class="dim share-note"></div>
+    <table class="board"></table>
+  </section>
+</div>
+
+<script>
+// ------------------------------------------------------------------ setup
+const cab = element.querySelector('.cab');
+const $ = (selector) => cab.querySelector(selector);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const pad = (n) => String(n).padStart(2, '0');
+const IDLE_MS = 30000, CLICK_TIMEOUT_MS = 5000, REVEAL_MS = 1000;
+let run = 0;            // bumps on every reset, so an abandoned game loop stops at its next step
+let lastInput = Date.now();
+let player = '';
+
+function show(screen) { cab.dataset.screen = screen; }
+
+// ------------------------------------------------------------------ 8-bit sound
+let audio = null;
+let muted = false;
+try { muted = localStorage.getItem('manako-muted') === '1'; } catch (e) {}
+function beep(freq, ms, when = 0, type = 'square') {
+  if (muted) return;
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  const osc = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime + when / 1000;
+  osc.type = type; osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.07, t); gain.gain.exponentialRampToValueAtTime(0.001, t + ms / 1000);
+  osc.connect(gain).connect(audio.destination); osc.start(t); osc.stop(t + ms / 1000);
+}
+const tune = (notes, step = 90) => notes.forEach((f, i) => beep(f, step * 1.2, i * step));
+const SFX = {
+  coin: () => tune([988, 1319]),
+  key: () => beep(660, 40),
+  draw: () => tune([523, 1047], 60),
+  hit: () => tune([784, 1175]),
+  miss: () => beep(110, 250, 0, 'sawtooth'),
+  win: () => tune([523, 659, 784, 1047, 784, 1047], 110),
+  lose: () => tune([392, 330, 262, 196], 160),
+};
+function paintMute() { $('.mute').textContent = muted ? '♪ OFF' : '♪ ON'; }
+$('.mute').addEventListener('pointerdown', (e) => {
+  e.stopPropagation(); muted = !muted; paintMute();
+  try { localStorage.setItem('manako-muted', muted ? '1' : '0'); } catch (err) {}
+});
+paintMute();
+
+// ------------------------------------------------------------------ idle: back to the start screen
+cab.addEventListener('pointerdown', () => { lastInput = Date.now(); }, true);
+cab.addEventListener('keydown', () => { lastInput = Date.now(); }, true);
+setInterval(() => { if (cab.dataset.screen !== 'attract' && Date.now() - lastInput > IDLE_MS) reset(); }, 1000);
+
+function reset() {
+  run++;
+  show('attract');
+  refreshBoard();
+}
+
+// ------------------------------------------------------------------ leaderboard
+function paintBoard(table, rows, me) {
+  const body = rows.length ? rows.map((r, i) =>
+    `<tr class="${r.name === me ? 'me' : ''}"><td>${pad(i + 1)}</td><td>${esc(r.name)}</td>` +
+    `<td>${r.won} WON</td><td>${r.avg_ms == null ? '---' : r.avg_ms + ' MS'}</td></tr>`).join('')
+    : '<tr><td></td><td class="dim">NO DUELS YET TODAY</td></tr>';
+  table.innerHTML = `<caption>TODAY'S TOP 20 · RESETS 00:00 UTC</caption>${body}`;
+}
+async function refreshBoard() {
+  try { paintBoard($('.attract .board'), (await server.leaderboard({})).top); } catch (e) {}
+}
+setInterval(() => { if (cab.dataset.screen === 'attract') refreshBoard(); }, 30000);
+refreshBoard();
+
+// ------------------------------------------------------------------ start + name entry
+$('.attract').addEventListener('pointerdown', () => {
+  SFX.coin();
+  show('name');
+  $('.error').textContent = '';
+  if (matchMedia('(pointer: fine)').matches) $('.username').focus();  // no pop-up keyboard on touch screens
+});
+
+const KEYS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('').concat(['DEL', 'START']);
+$('.keys').innerHTML = KEYS.map((k) => `<button class="${k.length > 1 ? 'wide' : ''}" data-key="${k}">${k}</button>`).join('');
+$('.keys').addEventListener('pointerdown', (e) => {
+  const key = e.target.dataset.key;
+  if (!key) return;
+  e.preventDefault(); SFX.key();
+  const input = $('.username');
+  if (key === 'DEL') input.value = input.value.slice(0, -1);
+  else if (key === 'START') start();
+  else if (input.value.length < 12) input.value += key;
+  if (key !== 'START') $('.error').textContent = '';
+});
+$('.username').addEventListener('input', (e) => { $('.error').textContent = ''; e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
+$('.username').addEventListener('keydown', (e) => { if (e.key === 'Enter') start(); });
+
+async function start() {
+  const name = $('.username').value.trim();
+  if (!/^[A-Z0-9]{3,12}$/.test(name)) { $('.error').textContent = '3 TO 12 LETTERS OR NUMBERS'; SFX.miss(); return; }
+  let game;
+  try { game = await server.new_game({ name }); } catch (e) { game = { error: 'TRY AGAIN' }; }
+  if (game.error) { $('.error').textContent = game.error; SFX.miss(); return; }
+  $('.username').blur();
+  player = game.name;
+  play(game).catch((err) => { if (err !== 'stopped') { console.error(err); reset(); } });
+}
+
+// ------------------------------------------------------------------ the duel
+async function play(game) {
+  const me = ++run;
+  const step = async (promise) => { const value = await promise; if (me !== run) throw 'stopped'; return value; };
+  const rounds = { you: 0, manako: 0 };
+  $('.username-label').textContent = game.name;
+  $('.rounds-you').textContent = $('.rounds-bot').textContent = '';
+  show('duel');
+
+  for (let r = 0; r < game.rounds.length; r++) {
+    const round = game.rounds[r];
+    const score = { you: 0, manako: 0 };
+    $('.det').textContent = round.detector.split('/')[1];
+    $('.det').href = round.url;
+    $('.score-you').textContent = $('.score-bot').textContent = '0';
+    $('.time-you').textContent = $('.time-bot').textContent = '';
+    $('.pip-row').innerHTML = '<span></span>'.repeat(8);
+    $('.target').textContent = '';
+    $('.frame').classList.remove('show');
+    $('.banner').textContent = '';
+    await step(shout(`ROUND ${r + 1}. FIND: ${round.target}`, 1800));
+    $('.target').textContent = `R${r + 1} · ${round.target}`;
+
+    for (let i = 0; i < 8; i++) {
+      // "ready...", fetch + decode the photo while waiting, then DRAW! and the photo in the same frame
+      $('.frame').classList.remove('show');
+      $('.marks').innerHTML = '';
+      banner('');
+      $('.time-you').textContent = $('.time-bot').textContent = '';
+      shout('READY…');
+      const delay = 500 + Math.random() * 1000;
+      const [image] = await step(Promise.all([server.next_image({ game: game.game }), sleep(delay)]));
+      $('.photo').src = image.src;
+      await step($('.photo').decode().catch(() => {}));
+      const shot = await step(fire());
+
+      banner(shot ? '' : 'TOO SLOW!');
+      const result = await step(server.shoot({ game: game.game, ...(shot || {}) }));
+      reveal(result, shot);
+      const pip = $('.pip-row').children[i];
+      pip.className = result.winner;
+      if (result.winner !== 'draw') score[result.winner]++;
+      $('.score-you').textContent = score.you;
+      $('.score-bot').textContent = score.manako;
+      await step(sleep(REVEAL_MS));
+
+      if (result.round) {
+        if (result.round.winner !== 'draw') rounds[result.round.winner]++;
+        $('.rounds-you').textContent = '★'.repeat(rounds.you);
+        $('.rounds-bot').textContent = '★'.repeat(rounds.manako);
+        if (!result.game) await step(roundScreen(r, round, result.round));
+      }
+      if (result.game) return gameOver(result.game);
+    }
+  }
+}
+
+function shout(text, ms) {
+  const el = $('.shout');
+  el.textContent = text;
+  el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  return ms ? sleep(ms).then(() => { if (el.textContent === text) el.textContent = ''; }) : null;
+}
+
+function banner(text) {
+  const el = $('.banner');
+  el.textContent = text;
+  el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+}
+
+// Show the photo; resolve with {x, y, ms} on the first tap, or null after 5 s.
+// The clock starts on the animation frame that paints the photo, and stops at the tap's event time.
+function fire() {
+  return new Promise((resolve) => {
+    const stage = $('.stage'), photo = $('.photo');
+    let painted = null, timer = null;
+    const done = (shot) => { stage.removeEventListener('pointerdown', onTap); clearTimeout(timer); resolve(shot); };
+    const onTap = (e) => {
+      if (painted == null) return;
+      e.preventDefault();
+      const box = photo.getBoundingClientRect();
+      done({ x: (e.clientX - box.left) / box.width, y: (e.clientY - box.top) / box.height, ms: e.timeStamp - painted });
+    };
+    stage.addEventListener('pointerdown', onTap);
+    $('.frame').classList.add('show');
+    shout('');
+    banner('DRAW!');
+    SFX.draw();
+    requestAnimationFrame(() => {
+      painted = performance.now();
+      timer = setTimeout(() => done(null), CLICK_TIMEOUT_MS);
+    });
+  });
+}
+
+function reveal(result, shot) {
+  const box = (b, cls) => `<div class="${cls}" style="left:${b[0] * 100}%;top:${b[1] * 100}%;` +
+    `width:${(b[2] - b[0]) * 100}%;height:${(b[3] - b[1]) * 100}%"></div>`;
+  $('.marks').innerHTML = result.truth.map((b) => box(b, 'truth')).join('') +
+    result.manako.map((b) => box(b, 'pred')).join('') +
+    (shot ? `<div class="shot" style="left:${shot.x * 100}%;top:${shot.y * 100}%"></div>` : '');
+  $('.time-you').textContent = `${result.you_ms == null ? '-----' : result.you_ms + ' MS'} ${result.you_hit ? 'HIT' : 'MISS'}`;
+  $('.time-bot').textContent = `${result.manako_ms} MS ${result.manako_hit ? 'HIT' : 'MISS'}`;
+  banner({ you: 'YOU WIN!', manako: 'MANAKO WINS', draw: 'TIE' }[result.winner]);
+  (result.you_hit ? SFX.hit : SFX.miss)();
+}
+
+async function roundScreen(r, round, s) {
+  $('.round-title').innerHTML = `ROUND ${r + 1}: ` +
+    { you: '<span class="you">YOU WIN!</span>', manako: '<span class="bot">MANAKO WINS</span>', draw: 'DRAW' }[s.winner];
+  $('.round-stats').innerHTML =
+    `<div>IMAGES WON <span class="you">${s.you.won}</span> - <span class="bot">${s.manako.won}</span></div>` +
+    `<div class="you">YOU FOUND ${s.you.found} OF ${s.of}${s.you.avg_ms == null ? '' : ` IN ${s.you.avg_ms} MS ON AVERAGE`}</div>` +
+    `<div class="bot">MANAKO FOUND ${s.manako.found} OF ${s.of} IN ${s.manako.avg_ms} MS ON AVERAGE</div>` +
+    `<div class="dim">${esc(round.target)} · ${esc(round.detector)}</div>`;
+  (s.winner === 'you' ? SFX.win : SFX.lose)();
+  show('round');
+  await new Promise((resolve) => {   // tap to continue, or carry on by itself after 6 s
+    const next = () => { $('.round').removeEventListener('pointerdown', next); resolve(); };
+    $('.round').addEventListener('pointerdown', next);
+    setTimeout(next, 6000);
+  });
+  show('duel');
+}
+
+function gameOver(g) {
+  const rounds = g.you_rounds === 1 ? 'ROUND' : 'ROUNDS';
+  $('.over-title').innerHTML = { you: '<span class="you">YOU TOOK THE GAME</span>',
+    manako: '<span class="bot">MANAKO WINS</span>', draw: 'DRAW' }[g.winner];
+  $('.over-stats').innerHTML =
+    `<div>ROUNDS <span class="you">${g.you_rounds}</span> - <span class="bot">${g.manako_rounds}</span></div>` +
+    `<div>${g.won} ${g.won === 1 ? 'IMAGE' : 'IMAGES'} WON${g.avg_ms == null ? '' : ` · ${g.avg_ms} MS AVERAGE`}</div>`;
+  const text = g.you_rounds ? `i took ${g.you_rounds} ${rounds.toLowerCase()} off manako` : 'manako was quicker than me';
+  $('.share-btn').dataset.text = `${text}. quicker than manako? ${location.href}`;
+  $('.share-note').textContent = '';
+  paintBoard($('.over .board'), g.leaderboard, player);
+  (g.winner === 'you' ? SFX.win : SFX.lose)();
+  show('over');
+}
+
+$('.share-btn').addEventListener('click', async (e) => {
+  const text = e.target.dataset.text;
+  try {
+    if (navigator.share) await navigator.share({ text });
+    else { await navigator.clipboard.writeText(text); $('.share-note').textContent = 'COPIED: ' + text; }
+  } catch (err) { $('.share-note').textContent = text; }
+});
+$('.again').addEventListener('click', () => { $('.username').value = ''; reset(); });
+</script>
