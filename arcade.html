@@ -149,6 +149,7 @@
   <section class="screen over">
     <div class="huge over-title"></div>
     <div class="stats over-stats"></div>
+    <div class="big gold">IF YOU CAN'T BEAT THEM,<br>YOU SHOULD JOIN THEM</div>
     <div class="share"><button class="share-btn">SHARE</button><button class="again">NEXT PLAYER</button></div>
     <div class="dim share-note"></div>
     <table class="board"></table>
@@ -388,7 +389,7 @@ function gameOver(g) {
     manako: '<span class="bot">MANAKO WINS</span>', draw: 'DRAW!' }[g.winner];
   $('.over-stats').innerHTML =
     `<div>ROUNDS <span class="you">${g.you_rounds}</span> - <span class="bot">${g.manako_rounds}</span></div>` +
-    `<div>${g.won} IMAGES WON${g.avg_ms == null ? '' : ` · ${g.avg_ms} MS AVERAGE`}</div>`;
+    `<div>${g.won} ${g.won === 1 ? 'IMAGE' : 'IMAGES'} WON${g.avg_ms == null ? '' : ` · ${g.avg_ms} MS AVERAGE`}</div>`;
   const text = g.you_rounds ? `i took ${g.you_rounds} ${rounds.toLowerCase()} off manako` : 'manako was quicker than me';
   $('.share-btn').dataset.text = `${text}. quicker than manako? ${location.href}`;
   $('.share-note').textContent = '';

@@ -80,6 +80,7 @@ Without a token the leaderboard is kept in memory and is lost when the Space res
 - Tap anywhere on the `insert coin` screen to start. Names are entered on the arcade keyboard (or a real keyboard): 3 to 12 letters or numbers, with a profanity filter.
 - After 30 s with no tap, any screen goes back to `insert coin`, so the screen is always ready for the next player.
 - A full game takes about 70 seconds.
+- Every player's end screen says "if you can't beat them, you should join them", whatever the result.
 - The sound is synthesized 8-bit tones. The mute button in the top right remembers its setting.
 
 ## Files
