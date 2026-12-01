@@ -147,9 +147,9 @@
   </section>
 
   <section class="screen over">
-    <div class="huge over-title"></div>
+    <div class="huge">IF YOU CAN'T BEAT THEM,<br>YOU SHOULD JOIN THEM</div>
+    <div class="big over-title"></div>
     <div class="stats over-stats"></div>
-    <div class="big gold">IF YOU CAN'T BEAT THEM,<br>YOU SHOULD JOIN THEM</div>
     <div class="share"><button class="share-btn">SHARE</button><button class="again">NEXT PLAYER</button></div>
     <div class="dim share-note"></div>
     <table class="board"></table>
@@ -385,8 +385,8 @@ async function roundScreen(r, round, s) {
 
 function gameOver(g) {
   const rounds = g.you_rounds === 1 ? 'ROUND' : 'ROUNDS';
-  $('.over-title').innerHTML = { you: '<span class="you">YOU BEAT MANAKO!</span>',
-    manako: '<span class="bot">MANAKO WINS</span>', draw: 'DRAW!' }[g.winner];
+  $('.over-title').innerHTML = { you: '<span class="you">YOU TOOK THE GAME</span>',
+    manako: '<span class="bot">MANAKO WINS</span>', draw: 'DRAW' }[g.winner];
   $('.over-stats').innerHTML =
     `<div>ROUNDS <span class="you">${g.you_rounds}</span> - <span class="bot">${g.manako_rounds}</span></div>` +
     `<div>${g.won} ${g.won === 1 ? 'IMAGE' : 'IMAGES'} WON${g.avg_ms == null ? '' : ` · ${g.avg_ms} MS AVERAGE`}</div>`;
