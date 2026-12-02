@@ -51,7 +51,9 @@ The runtime and classes come from each repo's model card and `main.py`. The inpu
 
 ## Images
 
-Put the photos and `ground_truth.json` in `images/` (or point `IMAGES_DIR` at another folder):
+The demo set in `images/` has 60 photos, 10 per class with 114 boxes in all. The photos were generated with an image model, so no detector was trained on them, and every box was drawn by hand. Each game draws 8 of a class's 10 photos at random.
+
+To use another set, put the photos and `ground_truth.json` in `images/` (or point `IMAGES_DIR` at another folder):
 
 ```json
 [
